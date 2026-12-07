@@ -41,6 +41,7 @@ Auntie opens the real BBC iPlayer website (`www.bbc.co.uk/iplayer`) full screen 
   - for the account holder: Home, Channels, Categories, TV Guide, Watchlist, Search, 🎤 Voice, and the profile switcher
   - for child profiles: a simplified header, while the BBC itself shows them a children's iPlayer
 - **Voice search:** the 🎤 Voice tab (or the remote's search button) uses the TV's Google voice input.
+- **No cookie banner:** Auntie answers the BBC's cookie question for you with **Reject additional cookies**, so only the cookies the BBC says are strictly necessary are used.
 - **Starts where you left off:** the home page opens with your next Continue Watching episode focused, and programme pages open with Play focused.
 
 ## Requirements
@@ -102,12 +103,11 @@ Auntie isn't on Google Play: Google doesn't allow apps that show someone else's 
 ## First start: signing in
 
 1. Open **Auntie** from the TV's apps row.
-2. The BBC's cookie banner appears at the bottom. Press ▼ to reach it and choose **Reject additional cookies** (or Accept, if you prefer).
-3. iPlayer opens signed out. Move to **Sign in** with the D-pad, press OK, and sign in with your BBC account using the on-screen keyboard.
+2. iPlayer opens signed out. Move to **Sign in** with the D-pad, press OK, and sign in with your BBC account using the on-screen keyboard.
    - Tip: typing on a TV is slow. The **Google TV** app on your phone has a remote with a phone keyboard, which also works for Auntie.
    - Some BBC sign-in pages ask you to confirm your age or postcode; follow the prompts.
-4. If the BBC asks to **select a profile**, pick one.
-5. From then on, Auntie remembers you. Each time it starts, it asks **Who's watching?**. Choose a profile with ◀ ▶ and OK, or press Back to carry on as the current profile.
+3. If the BBC asks to **select a profile**, pick one.
+4. From then on, Auntie remembers you. Each time it starts, it asks **Who's watching?**. Choose a profile with ◀ ▶ and OK, or press Back to carry on as the current profile.
 
 Child profiles are created and managed on the BBC website, under your BBC account settings ("Add child"). Auntie picks them up automatically.
 
@@ -227,7 +227,7 @@ There's no Gradle project; `build.sh` drives the Android command-line tools dire
 | Part | What it does |
 | --- | --- |
 | `src/net/schumo/auntie/MainActivity.java` | One full-screen WebView showing BBC iPlayer. It handles remote buttons (Back, media, subtitles, channel, search), voice input, full screen, and the "Who's watching?" timing. It allows protected (DRM) playback only for BBC sites. |
-| `assets/remote.js` | D-pad navigation, sliding rows, the focus ring, watch mode and its on-screen bar, and where focus starts on each page. |
+| `assets/remote.js` | D-pad navigation, sliding rows, the focus ring, watch mode and its on-screen bar, where focus starts on each page, and answering the BBC cookie banner by pressing its own **Reject additional cookies** button. |
 | `assets/header.js` | Auntie's header and menus, the BBC profile switcher, and the "Who's watching?" picker. |
 | `assets/drm.js` | If the site asks for a Widevine security level the WebView can't offer, asks again at the level it does support (software). The BBC's licence server still decides what to serve. |
 | `assets/auntie.css` | Hides the BBC's own menus and footers, stops tiles growing into preview cards, and styles Auntie's header, player and picker. |
@@ -240,6 +240,7 @@ Profiles come from the BBC: Auntie reads the account's profile list from the BBC
 ## Tests
 
 `tests/navigation.mjs` presses real remote buttons on the TV through `adb`. It reads the page through the WebView's debugging connection to check each step:
+- start-up: the BBC cookie banner has been answered with "reject" without a key press;
 - choose a profile > home page > pick a programme > play it full screen > Back out;
 - for the account holder: home page > Search > pick a result.
 

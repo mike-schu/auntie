@@ -31,12 +31,25 @@
       tile.classList.remove('content-item-root--has-hover-state');
     });
   }
+  // The BBC cookie banner: answer it with "Reject additional cookies" (strictly necessary cookies only),
+  // the same as pressing that button. The BBC remembers the answer, so it doesn't come back.
+  function answerCookieBanner() {
+    var reject = document.getElementById('bbccookies-reject-button');
+    if (reject && reject.getClientRects().length > 0) { reject.click(); }
+  }
+
   stopTileExpansion();
+  answerCookieBanner();
   [300, 1000, 2000, 3500, 5000].forEach(function (ms) { setTimeout(focusOnArrival, ms); });
   var expansionTimer = null;
   new MutationObserver(function () {
     if (expansionTimer) { return; }
-    expansionTimer = setTimeout(function () { expansionTimer = null; stopTileExpansion(); focusOnArrival(); }, 200);
+    expansionTimer = setTimeout(function () {
+      expansionTimer = null;
+      answerCookieBanner();
+      stopTileExpansion();
+      focusOnArrival();
+    }, 200);
   }).observe(document.documentElement, { childList: true, subtree: true });
 
   // ---- Where focus starts when a page opens ----

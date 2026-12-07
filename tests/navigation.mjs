@@ -313,6 +313,18 @@ const pid = adb('shell', 'pidof', 'net.schumo.auntie');
 adb('forward', `tcp:${PORT}`, `localabstract:webview_devtools_remote_${pid}`);
 await waitFor("!!document.getElementById('auntie-header')", 30000);
 
+await flow('Start-up', async () => {
+  await step('the BBC cookie banner is answered without a key press', async () => {
+    const answer = await waitFor(`(() => {
+      const banner = document.getElementById('bbccookies-reject-button');
+      const policy = (document.cookie.match(/(?:^|; )ckns_policy=([^;]*)/) || [])[1];
+      return !(banner && banner.getClientRects().length) && policy ? policy : null;
+    })()`, 10000);
+    if (answer !== '000') { throw new Error('additional cookies were accepted: ckns_policy=' + answer); }
+    return 'additional cookies rejected';
+  });
+});
+
 users = (await waitFor("(() => { const p = JSON.parse(sessionStorage.getItem('auntie-bbc-profiles') || '[]'); return p.length ? p : null; })()"))
   .map((p, index) => ({ index, name: p.name, child: p.child }));
 console.log('Profiles: ' + users.map((u) => u.name + (u.child ? ' (child)' : '')).join(', '));
