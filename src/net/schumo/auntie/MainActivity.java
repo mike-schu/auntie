@@ -23,6 +23,8 @@ import android.widget.FrameLayout;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Full-screen web view for the real BBC iPlayer website, with a personal stylesheet
@@ -39,8 +41,8 @@ public class MainActivity extends Activity {
     private String styleSheet;
     private String remoteNav;
     private String header;
+    private String playNext;
 
-    /** The current Auntie user (shared BBC sign-in; per-user start page and history). */
     /** Auntie always opens iPlayer; the BBC profile chosen decides what it shows. */
     private static final String START_URL = "https://www.bbc.co.uk/iplayer";
     /** Opening the start page with this asks "Who's watching?" (handled by header.js). */
@@ -49,6 +51,12 @@ public class MainActivity extends Activity {
     /** Coming back after this long away asks "Who's watching?" again. */
     private static final long ASK_AGAIN_AFTER_MS = 30 * 60 * 1000;
     private long stoppedAt;
+    /** Set when coming back after a long time away; acted on in onResume. */
+    private boolean askWhoIsWatching;
+    /** An episode chosen from the TV home screen's Play Next row, waiting to be opened in onResume. */
+    private String pendingEpisodeUrl;
+    /** Play Next updates touch the TV's database, so they run off the main thread, one at a time. */
+    private final ExecutorService background = Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,6 +67,7 @@ public class MainActivity extends Activity {
         styleSheet = readAsset("auntie.css");
         remoteNav = readAsset("remote.js");
         header = readAsset("header.js");
+        playNext = readAsset("playnext.js");
 
         WebView.setWebContentsDebuggingEnabled(true);
 
@@ -141,7 +150,11 @@ public class MainActivity extends Activity {
             }
         });
 
-        if (savedInstanceState != null) {
+        webView.addJavascriptInterface(new PlayNextBridge(), "AuntiePlayNext");
+        String episode = iplayerUrlFrom(getIntent());
+        if (episode != null) {
+            webView.loadUrl(episode);
+        } else if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
         } else {
             webView.loadUrl(WHO_IS_WATCHING);
@@ -163,6 +176,7 @@ public class MainActivity extends Activity {
                         + "(document.head||document.documentElement).appendChild(s);}"
                         + "s.textContent=" + css + ";})();", null);
         view.evaluateJavascript(header, null);
+        view.evaluateJavascript(playNext, null);
     }
 
 
@@ -253,6 +267,46 @@ public class MainActivity extends Activity {
         webView.loadUrl(SEARCH_URL);
     }
 
+    // ---- The TV home screen's Play Next row (see PlayNext.java and assets/playnext.js) ----
+
+    /** Lets the iPlayer home page hand over its Continue Watching list. Only www.bbc.co.uk/iplayer pages may. */
+    private final class PlayNextBridge {
+        @JavascriptInterface
+        public void update(String json) {
+            runOnUiThread(() -> {
+                Uri page = webView.getUrl() == null ? null : Uri.parse(webView.getUrl());
+                if (page == null || !"https".equals(page.getScheme()) || !"www.bbc.co.uk".equals(page.getHost())
+                        || page.getPath() == null || !page.getPath().startsWith("/iplayer")) {
+                    return;
+                }
+                background.execute(() -> {
+                    try {
+                        PlayNext.replace(getApplicationContext(), PlayNext.parse(json));
+                    } catch (Exception e) {
+                        android.util.Log.w("Auntie", "Play Next update failed", e);
+                    }
+                });
+            });
+        }
+    }
+
+    /** The iPlayer page a Play Next card (or any other app) asked Auntie to open, if it is one. */
+    private static String iplayerUrlFrom(Intent intent) {
+        Uri data = intent == null ? null : intent.getData();
+        if (data == null || !"https".equals(data.getScheme()) || !"www.bbc.co.uk".equals(data.getHost())
+                || data.getPath() == null || !data.getPath().startsWith("/iplayer/")) {
+            return null;
+        }
+        return data.toString();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        pendingEpisodeUrl = iplayerUrlFrom(intent);
+    }
+
     /** Remote media buttons, which work on any page. */
     private static String mediaActionFor(int code) {
         switch (code) {
@@ -323,15 +377,22 @@ public class MainActivity extends Activity {
     @Override
     protected void onRestart() {
         super.onRestart();
-        if (stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt > ASK_AGAIN_AFTER_MS) {
-            webView.loadUrl(WHO_IS_WATCHING);
-        }
+        askWhoIsWatching = stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt > ASK_AGAIN_AFTER_MS;
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         webView.onResume();
+        if (pendingEpisodeUrl != null) {
+            leaveFullscreen();
+            webView.loadUrl(pendingEpisodeUrl);
+        } else if (askWhoIsWatching) {
+            leaveFullscreen();
+            webView.loadUrl(WHO_IS_WATCHING);
+        }
+        pendingEpisodeUrl = null;
+        askWhoIsWatching = false;
         hideSystemBars();
     }
 
@@ -344,6 +405,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        background.shutdown();
         if (webView != null) {
             webView.destroy();
         }

@@ -14,6 +14,7 @@ Auntie opens the real BBC iPlayer website (`www.bbc.co.uk/iplayer`) full screen 
 - [Requirements](#requirements)
 - [Installing](#installing)
 - [First start: signing in](#first-start-signing-in)
+- [Play Next](#play-next)
 - [Using the remote](#using-the-remote)
 - [Updating and uninstalling](#updating-and-uninstalling)
 - [Checking a download is genuine](#checking-a-download-is-genuine)
@@ -41,6 +42,7 @@ Auntie opens the real BBC iPlayer website (`www.bbc.co.uk/iplayer`) full screen 
   - for the account holder: Home, Channels, Categories, TV Guide, Watchlist, Search, and the profile switcher
   - for child profiles: a simplified header, while the BBC itself shows them a children's iPlayer
 - **No cookie banner:** Auntie answers the BBC's cookie question for you with **Reject additional cookies**, so only the cookies the BBC says are strictly necessary are used.
+- **Play Next on the TV's home screen:** your Continue Watching list appears in the TV's own Play Next row, with progress bars. Choose a card to open that episode in Auntie with Play ready. The row follows whichever profile last opened the iPlayer home page. See [Play Next](#play-next) to switch it on.
 - **Starts where you left off:** the home page opens with your next Continue Watching episode focused, and programme pages open with Play focused.
 
 ## Requirements
@@ -109,6 +111,19 @@ Auntie isn't on Google Play: Google doesn't allow apps that show someone else's 
 4. From then on, Auntie remembers you. Each time it starts, it asks **Who's watching?**. Choose a profile with ◀ ▶ and OK, or press Back to carry on as the current profile.
 
 Child profiles are created and managed on the BBC website, under your BBC account settings ("Add child"). Auntie picks them up automatically.
+
+## Play Next
+
+Auntie puts the current profile's Continue Watching list into the TV home screen's **Play Next** row:
+- episodes you've started, with a progress bar;
+- the next episode of series you're following.
+
+Choosing a card opens that episode in Auntie, ready to play.
+
+- **Switch it on:** Play Next is off on some TVs. Go to Settings › Device Preferences › Home screen › Customise channels › **Play Next**, and turn it on. Some TVs have it under Settings › Apps or Channels instead.
+- **When it updates:** whenever the iPlayer home page opens in Auntie, including at start-up. Signed out, the row is emptied.
+- **Profiles:** the row shows the profile that last opened the home page. Switching to a child profile shows their list instead of yours.
+- **Removing a card:** hold OK on it and choose Remove. A card for an episode still in your Continue Watching may come back the next time Auntie updates the row; to get rid of it for good, remove it from Continue Watching on iPlayer.
 
 ## Using the remote
 
@@ -224,7 +239,9 @@ There's no Gradle project; `build.sh` drives the Android command-line tools dire
 
 | Part | What it does |
 | --- | --- |
-| `src/net/schumo/auntie/MainActivity.java` | One full-screen WebView showing BBC iPlayer. It handles remote buttons (Back, media, subtitles, channel, search), full screen, and the "Who's watching?" timing. It allows protected (DRM) playback only for BBC sites. |
+| `src/net/schumo/auntie/MainActivity.java` | One full-screen WebView showing BBC iPlayer. It handles remote buttons (Back, media, subtitles, channel, search), full screen, opening episodes from Play Next cards, and the "Who's watching?" timing. It allows protected (DRM) playback only for BBC sites. |
+| `src/net/schumo/auntie/PlayNext.java` | Keeps Auntie's cards in the TV's Play Next row (Android's `TvContract.WatchNextPrograms`) in step with the list from the page. Cards are matched by BBC programme id and updated in place. |
+| `assets/playnext.js` | On the iPlayer home page, reads the Continue Watching list the BBC sends with the page and passes it to `PlayNext.java`. |
 | `assets/remote.js` | D-pad navigation, sliding rows, the focus ring, watch mode and its on-screen bar, where focus starts on each page, and answering the BBC cookie banner by pressing its own **Reject additional cookies** button. |
 | `assets/header.js` | Auntie's header and menus, the BBC profile switcher, and the "Who's watching?" picker. |
 | `assets/drm.js` | If the site asks for a Widevine security level the WebView can't offer, asks again at the level it does support (software). The BBC's licence server still decides what to serve. |
@@ -238,7 +255,7 @@ Profiles come from the BBC: Auntie reads the account's profile list from the BBC
 ## Tests
 
 `tests/navigation.mjs` presses real remote buttons on the TV through `adb`. It reads the page through the WebView's debugging connection to check each step:
-- start-up: the BBC cookie banner has been answered with "reject" without a key press;
+- start-up: the BBC cookie banner has been answered with "reject" without a key press, and the Continue Watching list has been handed to the Play Next row;
 - choose a profile > home page > pick a programme > play it full screen > Back out;
 - for the account holder: home page > Search > pick a result.
 

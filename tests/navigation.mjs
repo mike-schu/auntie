@@ -323,6 +323,7 @@ async function searchAndPick(query) {
 
 console.log(`Auntie navigation tests on ${TV}${PLAY ? '' : ' (no playback)'}`);
 execFileSync('adb', ['connect', TV]);
+adb('logcat', '-c');
 adb('shell', 'am', 'start', '-S', '-n', 'net.schumo.auntie/.MainActivity');
 await sleep(6000);
 const pid = adb('shell', 'pidof', 'net.schumo.auntie');
@@ -338,6 +339,24 @@ await flow('Start-up', async () => {
     })()`, 10000);
     if (answer !== '000') { throw new Error('additional cookies were accepted: ckns_policy=' + answer); }
     return 'additional cookies rejected';
+  });
+  await step('Continue watching is handed to the TV\'s Play Next row', async () => {
+    const expected = await waitFor(`(() => {
+      const s = window.__IPLAYER_REDUX_STATE__;
+      if (!s || !s.identity) { return null; }
+      const w = s.identity.signedIn && (s.bundles || []).find((b) => b.id === 'watching');
+      return { count: ((w && w.entities) || []).filter((e) => e.episode && !e.episode.live).length };
+    })()`);
+    for (let i = 0; i < 20; i++) {
+      const line = adb('logcat', '-d', '-s', 'Auntie:I').split('\n').reverse().find((l) => l.includes('Play Next:'));
+      if (line) {
+        const [, added, updated] = line.match(/(\d+) added, (\d+) updated/).map(Number);
+        if (added + updated !== Math.min(expected.count, 20)) { throw new Error(`expected ${expected.count} cards: ${line.trim()}`); }
+        return line.split('Play Next: ')[1].trim();
+      }
+      await sleep(500);
+    }
+    throw new Error('Auntie never updated the Play Next row');
   });
 });
 
