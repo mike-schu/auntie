@@ -102,11 +102,12 @@ Auntie isn't on Google Play: Google doesn't allow apps that show someone else's 
 ## First start: signing in
 
 1. Open **Auntie** from the TV's apps row.
-2. iPlayer opens signed out. Move to **Sign in** with the D-pad, press OK, and sign in with your BBC account using the on-screen keyboard.
+2. The BBC's cookie banner appears at the bottom. Press ▼ to reach it and choose **Reject additional cookies** (or Accept, if you prefer).
+3. iPlayer opens signed out. Move to **Sign in** with the D-pad, press OK, and sign in with your BBC account using the on-screen keyboard.
    - Tip: typing on a TV is slow. The **Google TV** app on your phone has a remote with a phone keyboard, which also works for Auntie.
    - Some BBC sign-in pages ask you to confirm your age or postcode; follow the prompts.
-3. If the BBC asks to **select a profile**, pick one.
-4. From then on, Auntie remembers you. Each time it starts, it asks **Who's watching?**. Choose a profile with ◀ ▶ and OK, or press Back to carry on as the current profile.
+4. If the BBC asks to **select a profile**, pick one.
+5. From then on, Auntie remembers you. Each time it starts, it asks **Who's watching?**. Choose a profile with ◀ ▶ and OK, or press Back to carry on as the current profile.
 
 Child profiles are created and managed on the BBC website, under your BBC account settings ("Add child"). Auntie picks them up automatically.
 
@@ -150,10 +151,11 @@ Every release is signed with the same key. Its certificate is `CN=Auntie`, with 
 5A:92:17:BA:DB:D7:84:AB:67:AF:C1:32:BB:4E:DB:E5:70:EB:C1:A6:0F:60:A5:2A:BB:BD:E3:E8:D2:22:A4:C4
 ```
 
-To check a download, use `apksigner`, which comes with Android's build-tools (see [Building from source](#building-from-source)):
+To check a download, use `apksigner`, which comes with Android's build-tools (see [Building from source](#building-from-source)). It needs Java on the PATH:
 
 ```bash
-apksigner verify --print-certs auntie.apk
+export JAVA_HOME=/opt/homebrew/opt/openjdk PATH="/opt/homebrew/opt/openjdk/bin:$PATH"
+/opt/homebrew/share/android-commandlinetools/build-tools/36.1.0/apksigner verify --print-certs auntie.apk
 ```
 
 The line `Signer #1 certificate SHA-256 digest` should read `5a9217badbd784ab67afc132bb4edbe570ebc1a60f60a52abbbde3e8d222a4c4`.
