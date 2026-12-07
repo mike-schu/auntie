@@ -10,6 +10,20 @@ Auntie opens the real BBC iPlayer website (`www.bbc.co.uk/iplayer`) full screen 
 >
 > You need a BBC account, and in the UK a TV Licence, to watch BBC iPlayer.
 
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installing](#installing)
+- [First start: signing in](#first-start-signing-in)
+- [Using the remote](#using-the-remote)
+- [Updating and uninstalling](#updating-and-uninstalling)
+- [Checking a download is genuine](#checking-a-download-is-genuine)
+- [Troubleshooting](#troubleshooting)
+- [Building from source](#building-from-source)
+- [How it works](#how-it-works)
+- [Tests](#tests)
+- [Notes and limits](#notes-and-limits)
+- [Licence](#licence)
+
 ## Features
 
 - **Remote control:**
@@ -31,64 +45,180 @@ Auntie opens the real BBC iPlayer website (`www.bbc.co.uk/iplayer`) full screen 
 
 ## Requirements
 
-- An Android TV running Android 8.0 or later, with an up-to-date **Android System WebView**.
-- Video plays at up to 720p. Android WebView supports Widevine DRM only at software security level (L3), which the BBC serves at that resolution.
-- A computer with `adb` to install Auntie onto the TV.
+- An **Android TV or Google TV** device running **Android 8.0 or later**. That includes TVs from Sony, Philips, TCL and others; Chromecast with Google TV; NVIDIA Shield; and similar boxes. Amazon Fire TV isn't tested.
+- An up-to-date **Android System WebView** (see [Troubleshooting](#troubleshooting)).
+- A BBC account. In the UK, you also need a TV Licence.
+- To install: either a downloader app on the TV, or a computer with `adb` (Android's command-line tool) on the same network as the TV.
+
+Video plays at up to **720p**. Android WebView supports Widevine DRM only at software security level (L3), which the BBC serves at that resolution.
 
 ## Installing
 
-Auntie isn't on Google Play. Download `auntie.apk` from the [latest release](https://github.com/mike-schu/auntie/releases/latest) and install it on the TV.
+Auntie isn't on Google Play: Google doesn't allow apps that show someone else's website without the owner's permission. You install it yourself ("sideloading"), using one of these two methods.
 
-**From a computer**, with network debugging turned on on the TV (see below):
+### Method A: on the TV, with a downloader app (no computer needed)
+
+1. On the TV, open **Google Play** and install **Downloader** by AFTVnews (free).
+2. Allow Downloader to install apps. The menus vary by TV maker, but it's usually one of these:
+   - **Android TV:** Settings › Device Preferences › Security & restrictions › Unknown sources › turn on **Downloader**.
+   - **Google TV:** Settings › System › Privacy (or Apps) › Security & restrictions › Unknown sources › turn on **Downloader**.
+3. Open Downloader and type this address into its URL box:
+   `https://github.com/mike-schu/auntie/releases/latest/download/auntie.apk`
+4. When the download finishes, choose **Install**, then **Open** (or **Done**).
+5. Auntie appears in your apps row with a pink-and-purple **AUNTIE** banner. You may need to add it to your favourites: hold OK on it, or use the "+" at the end of the apps row.
+6. Optional: delete the downloaded file in Downloader (it offers to), and turn Unknown sources back off for Downloader.
+
+### Method B: from a computer, with adb
+
+1. **Install adb** on your computer:
+   - macOS: `brew install android-platform-tools`
+   - Windows: install Google's "SDK Platform-Tools" and add the folder to your PATH.
+   - Linux (Debian or Ubuntu): `sudo apt install adb`
+2. **Turn on developer options on the TV.** Find the build number and press OK on it seven times, until it says you're a developer:
+   - **Android TV:** Settings › Device Preferences › About › **Build**.
+   - **Google TV:** Settings › System › About › **Android TV OS build**.
+3. **Turn on debugging.** Go to Settings › Device Preferences (or System) › **Developer options**, then:
+   - **Android 8 to 10:** turn on **USB debugging**, and **Network debugging** if your TV lists it separately.
+   - **Android 11 or later:** turn on **Wireless debugging**, open it, and choose **Pair device with pairing code**.
+4. **Find the TV's IP address:** Settings › Network & Internet › your network. It looks like `192.168.1.50`.
+5. **Connect from the computer:**
+   - **Android 8 to 10:**
+     ```bash
+     adb connect 192.168.1.50:5555
+     ```
+     Accept the "Allow debugging?" prompt on the TV. Ticking "Always allow from this computer" saves accepting it again.
+   - **Android 11 or later:** use the pairing code and port shown on the TV, then connect to the port shown on the Wireless debugging screen:
+     ```bash
+     adb pair 192.168.1.50:37123
+     adb connect 192.168.1.50:41234
+     ```
+6. **Download `auntie.apk`** from the [latest release](https://github.com/mike-schu/auntie/releases/latest), then install it:
+   ```bash
+   adb install -r auntie.apk
+   ```
+   It should print `Success`.
+7. **Turn debugging off** on the TV when you've finished. Developer options › USB debugging / Wireless debugging › off.
+
+## First start: signing in
+
+1. Open **Auntie** from the TV's apps row.
+2. iPlayer opens signed out. Move to **Sign in** with the D-pad, press OK, and sign in with your BBC account using the on-screen keyboard.
+   - Tip: typing on a TV is slow. The **Google TV** app on your phone has a remote with a phone keyboard, which also works for Auntie.
+   - Some BBC sign-in pages ask you to confirm your age or postcode; follow the prompts.
+3. If the BBC asks to **select a profile**, pick one.
+4. From then on, Auntie remembers you. Each time it starts, it asks **Who's watching?**. Choose a profile with ◀ ▶ and OK, or press Back to carry on as the current profile.
+
+Child profiles are created and managed on the BBC website, under your BBC account settings ("Add child"). Auntie picks them up automatically.
+
+## Using the remote
+
+### Browsing
+
+| Button | What it does |
+| --- | --- |
+| ◀ ▲ ▶ ▼ | Move the pink focus ring. ◀ ▶ slide along a row; on the big banner at the top of the home page they show the previous or next programme. |
+| OK | Open what's focused, or press the button that's focused. On a programme page, Play is focused when the page opens. |
+| Back | Close an open menu or message banner. Otherwise go back a page, and focus returns to the tile you came from. On the first page, Back leaves Auntie. |
+| Search / 🎤 | Voice search, if your remote's search button reaches apps; otherwise use the **🎤 Voice** tab in the header. |
+
+### Watching
+
+| Button | What it does |
+| --- | --- |
+| OK, or ⏯ | Pause or play. If **Skip trailer** is showing, OK presses it. |
+| ◀ / ⏪ | Back 10 seconds. |
+| ▶ / ⏩ | Forward 30 seconds. |
+| ▲ ▼ | Show the on-screen bar: play state, time and progress. |
+| Subtitle (CC) button | Subtitles on or off. |
+| Channel + / −, ⏭ / ⏮ | On a live channel: next or previous BBC channel. Otherwise: forward 30 s or back 10 s. |
+| Back | Leave full screen. Press Back again to go back a page. |
+
+Programmes go full screen by themselves when they start playing.
+
+## Updating and uninstalling
+
+- **To update**, install the new `auntie.apk` the same way you installed it. It replaces the old version and keeps your sign-in.
+  - With adb: `adb install -r auntie.apk`
+  - With Downloader: use the same address as before; it always fetches the latest release.
+- **To uninstall:** Settings › Apps › Auntie › Uninstall, or `adb uninstall net.schumo.auntie`. This also removes your BBC sign-in from Auntie.
+
+## Checking a download is genuine
+
+Every release is signed with the same key. Its certificate is `CN=Auntie`, with this SHA-256 fingerprint:
+
+```
+5A:92:17:BA:DB:D7:84:AB:67:AF:C1:32:BB:4E:DB:E5:70:EB:C1:A6:0F:60:A5:2A:BB:BD:E3:E8:D2:22:A4:C4
+```
+
+To check a download, use `apksigner`, which comes with Android's build-tools (see [Building from source](#building-from-source)):
 
 ```bash
-adb connect <tv-ip-address>:5555
-adb install -r auntie.apk
+apksigner verify --print-certs auntie.apk
 ```
 
-**On the TV itself**, install a downloader app such as *Downloader*, allow it to install unknown apps, and open the release link in it.
+The line `Signer #1 certificate SHA-256 digest` should read `5a9217badbd784ab67afc132bb4edbe570ebc1a60f60a52abbbde3e8d222a4c4`.
 
-Release APKs are signed with a certificate whose SHA-256 fingerprint is:
+Android also refuses to install an update signed with a different key over an installed copy. So once Auntie is installed, nobody else can replace it with a modified version without you uninstalling first.
 
-```
-39:b2:b4:41:1b:1f:9f:33:70:1e:a5:4e:42:76:0f:0f:b8:fa:20:f1:99:86:3b:5c:a9:42:22:98:2d:c4:6a:bb
-```
+## Troubleshooting
 
-## Building
+| Problem | What to try |
+| --- | --- |
+| **"App not installed"** when installing | You have a copy signed with a different key, for example one you built yourself. Uninstall Auntie first, then install again. |
+| **Blank page, or the home page appears and then goes blank** | Update **Android System WebView**: open Google Play on the TV, search for "Android System WebView", and choose Update. Restart Auntie afterwards. |
+| **Programme spins and never plays** | Usually an out-of-date WebView too (see above). Also check you're signed in, and that the programme plays on bbc.co.uk in a computer browser. |
+| **Video plays but looks soft** | Expected: the BBC serves 720p to Android WebView. |
+| **`adb connect` fails or says "unauthorized"** | Make sure debugging is on and the computer and TV are on the same network. Run `adb kill-server`, connect again, and accept the prompt on the TV. On Android 11 or later, pair again; the ports change. |
+| **The remote's search or mic button opens Google Assistant** | Some TVs keep that button for the Assistant. Use the **🎤 Voice** tab in Auntie's header instead. |
+| **Something on a BBC page can't be reached with the remote** | The BBC changes its website from time to time. Please [open an issue](https://github.com/mike-schu/auntie/issues) saying which page, what you pressed and what happened. A photo of the screen helps. |
 
-There's no Gradle project; `build.sh` drives the Android command-line tools directly.
+## Building from source
 
-On macOS with Homebrew:
+There's no Gradle project; `build.sh` drives the Android command-line tools directly. These steps are for macOS with Homebrew. On Linux, install the same tools and set the paths listed at the top of `build.sh`.
 
-```bash
-brew install openjdk android-commandlinetools android-platform-tools
-sdkmanager --sdk_root=/opt/homebrew/share/android-commandlinetools "build-tools;36.1.0" "platforms;android-34"
-```
+1. **Install the tools:**
+   ```bash
+   brew install openjdk android-commandlinetools android-platform-tools
+   sdkmanager --sdk_root=/opt/homebrew/share/android-commandlinetools "build-tools;36.1.0" "platforms;android-34"
+   ```
+2. **Get the code:**
+   ```bash
+   git clone https://github.com/mike-schu/auntie.git
+   cd auntie
+   ```
+3. **Create your own signing key**, once. Keep it outside the project folder: `.gitignore` blocks key files, but keeping them elsewhere is safer.
+   ```bash
+   openssl rand -base64 30 > ../auntie-signing.pass && chmod 600 ../auntie-signing.pass
+   keytool -genkeypair -keystore ../auntie-signing.jks -storetype PKCS12 -alias auntie \
+     -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Auntie (my build)" \
+     -storepass:file ../auntie-signing.pass -keypass:file ../auntie-signing.pass
+   ```
+   Your builds are signed with your key, not the release key. So you can't install them over a release copy (or the other way round) without uninstalling first.
+4. **Tell the build where your TV is**, in a file called `auntie.local`, which git ignores:
+   ```bash
+   echo 'AUNTIE_TV=192.168.1.50:5555' > auntie.local
+   ```
+   Every setting `build.sh` reads is listed at the top of the script:
+   - `AUNTIE_TV`
+   - `AUNTIE_KEYSTORE`
+   - `AUNTIE_KEYSTORE_PASS_FILE`
+   - `ANDROID_SDK`
+   - `ANDROID_BUILD_TOOLS`
+   - `JAVA_HOME`
+5. **Build:**
+   ```bash
+   ./build.sh            # builds auntie.apk
+   ./build.sh install    # builds, installs on the TV and starts Auntie
+   ```
 
-Create a signing key once, outside the project folder:
-
-```bash
-keytool -genkeypair -keystore ../auntie-signing.jks -alias auntie -keyalg RSA -keysize 2048 -validity 10000
-printf '%s' 'the-password-you-chose' > ../auntie-signing.pass && chmod 600 ../auntie-signing.pass
-```
-
-Turn on network debugging on the TV: open Settings › Device Preferences › About and press OK on "Build" seven times, then turn on Developer options › USB debugging or Network debugging.
-
-Then tell the build where the TV is, in a file called `auntie.local` (it's ignored by git):
-
-```bash
-echo 'AUNTIE_TV=192.168.1.50:5555' > auntie.local
-```
-
-Build and install:
-
-```bash
-./build.sh install
-```
-
-The settings `build.sh` reads, and their defaults, are listed at the top of the script.
-
-The first time Auntie starts, sign in to your BBC account on the TV. After that it remembers you.
+**Making a release:** this is for whoever holds the release key.
+1. Bump `versionCode` and `versionName` in `AndroidManifest.xml`.
+2. Build with the release key.
+3. Check the fingerprint (see [Checking a download is genuine](#checking-a-download-is-genuine)).
+4. Attach `auntie.apk` to a GitHub release:
+   ```bash
+   gh release create vX.Y.Z auntie.apk
+   ```
 
 ## How it works
 
@@ -103,6 +233,8 @@ The first time Auntie starts, sign in to your BBC account on the TV. After that 
 
 The styling and header are added only to `www.bbc.co.uk` pages. BBC account pages, such as sign-in and the BBC's own profile picker, keep their own look but still work with the remote.
 
+Profiles come from the BBC: Auntie reads the account's profile list from the BBC's session service, and switches profile through the BBC's own sign-in link, exactly as the BBC website's own switcher does.
+
 ## Tests
 
 `tests/navigation.mjs` presses real remote buttons on the TV through `adb`. It reads the page through the WebView's debugging connection to check each step:
@@ -110,17 +242,19 @@ The styling and header are added only to `www.bbc.co.uk` pages. BBC account page
 - for the account holder: home page > Search > pick a result.
 
 ```bash
-node tests/navigation.mjs            # every profile
-node tests/navigation.mjs --no-play  # skip playback
+node tests/navigation.mjs                    # every profile (plays a few seconds of each programme)
+node tests/navigation.mjs --no-play          # skip playback
+node tests/navigation.mjs --user "Arthur"    # one profile
 ```
 
-Node 22 or later is needed. Screenshots of any failures are saved in `tests/output/`.
+The tests need Node 22 or later, debugging turned on on the TV, Auntie installed and signed in, and `AUNTIE_TV` set (or `--tv host:port`). Screenshots of any failures are saved in `tests/output/`.
 
 ## Notes and limits
 
 - Auntie depends on how the BBC's website is built. When the BBC changes it, parts of Auntie may need updating.
-- WebView remote debugging is switched on, because the tests use it. Anything with `adb` access to the TV can inspect Auntie's pages, so turn network debugging off on the TV when you're not developing.
-- The BBC website lets anyone switch from a child profile to the account holder's without a password.
+- **Debugging:** WebView remote debugging is switched on, because the tests use it. Anything with `adb` access to the TV can inspect Auntie's pages, so leave the TV's debugging options off when you're not developing.
+- **Child profiles:** the BBC website lets anyone switch from a child profile to the account holder's without a password, and Auntie doesn't add one.
+- **Remote buttons:** Auntie logs which buttons are pressed (`adb logcat -s Auntie:I`), to help map unusual remotes. Nothing leaves the TV.
 
 ## Licence
 
