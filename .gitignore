@@ -1,0 +1,15 @@
+# Build output
+build/
+*.apk
+*.idsig
+
+# Local settings and signing keys: never commit these
+auntie.local
+*.jks
+*.keystore
+*.pass
+
+# Test failure screenshots
+tests/output/
+
+.DS_Store

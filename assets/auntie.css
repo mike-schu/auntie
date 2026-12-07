@@ -1,0 +1,334 @@
+/* Auntie: personal TV styling for the BBC iPlayer website. Edit, then run ./build.sh install. */
+
+/* Focus is shown by Auntie's pink ring (#auntie-focus-ring, drawn by remote.js), not the browser outline. */
+:focus, :focus-visible {
+  outline: none !important;
+  box-shadow: none !important;   /* the BBC's own blue focus box */
+}
+a:focus img, button:focus img {
+  filter: brightness(1.15);
+}
+
+/* No pointer or text selection on a TV. */
+* {
+  cursor: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+input, textarea { -webkit-user-select: text !important; user-select: text !important; }
+
+/* BBC-wide header (News, Sport, Weather...) and footers: not needed on a TV.
+   iPlayer's own menu (Channels, Categories, TV Guide) stays. */
+#orbit-header,
+#orb-footer,
+footer,
+div:has(> .navp-container),   /* "Best of BBC Sounds": a radio promo the BBC adds above its footer */
+.orb-footer-lead {
+  display: none !important;
+}
+
+/* iPlayer's own menu bar is replaced by Auntie's header. */
+nav.navigation {
+  display: none !important;
+}
+
+/* No preview cards growing out of tiles. */
+.hover-card {
+  display: none !important;
+}
+/* Live channel tiles hide their picture and title to play a live preview, which never appears here: keep them showing. */
+.content-item-root__thumbnail--hidden,
+.content-item-root__meta--hidden {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.content-item-root:hover,
+.content-item-root:focus,
+.content-item-root:focus-within {
+  transform: none !important;
+}
+
+/* ---- Auntie header ---- */
+#auntie-header {
+  position: relative;
+  z-index: 1000;
+  margin: 0 0 12px;
+  font-family: system-ui, sans-serif;
+}
+#auntie-header .auntie-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px 10px;
+}
+#auntie-header .auntie-logo {
+  margin-right: 18px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #ff4c98;
+}
+#auntie-header .auntie-tab {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #e8e8e8;
+  font: 600 16px/1.2 system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#auntie-header .auntie-tab.auntie-here {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+#auntie-header .auntie-tab:focus {
+  background: #fff;
+  color: #000;
+  outline: none !important;
+}
+#auntie-header .auntie-user-button {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#auntie-header .auntie-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ff4c98;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+#auntie-header .auntie-panel {
+  display: none;
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 100%;
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(24, 24, 28, 0.97);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+#auntie-header .auntie-panel.auntie-open {
+  display: grid;
+}
+#auntie-header .auntie-panel a,
+#auntie-header .auntie-panel button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font: 600 16px/1.2 system-ui, sans-serif;
+  text-align: left;
+  text-decoration: none;
+}
+#auntie-header .auntie-panel a:focus,
+#auntie-header .auntie-panel button:focus {
+  background: #fff;
+  color: #000;
+  outline: none !important;
+}
+#auntie-header .auntie-panel .auntie-current {
+  box-shadow: inset 0 0 0 2px #ff4c98;
+}
+#auntie-header .auntie-panel .auntie-small {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.75;
+}
+html.auntie-watch #auntie-header {
+  display: none !important;
+}
+
+/* Keep content clear of the screen edges (TV overscan). */
+#orb-modules {
+  padding: 0 24px !important;
+  box-sizing: border-box;
+}
+
+/* ---- Watch mode: the playing programme fills the screen. ---- */
+html.auntie-watch,
+html.auntie-watch body {
+  overflow: hidden !important;
+}
+/* Ancestors must not trap the fixed-position player. */
+html.auntie-watch [data-auntie-chain] {
+  transform: none !important;
+  filter: none !important;
+  contain: none !important;
+  will-change: auto !important;
+  backdrop-filter: none !important;
+}
+html.auntie-watch .auntie-player {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 2147483646 !important;
+  background: #000 !important;
+}
+html.auntie-watch .auntie-player > *,
+html.auntie-watch .auntie-player smp-toucan-player {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+html.auntie-watch :focus {
+  outline: none !important;
+}
+
+/* On-screen bar shown in watch mode. */
+#auntie-osd {
+  position: fixed;
+  left: 48px;
+  right: 48px;
+  bottom: 40px;
+  z-index: 2147483647;
+  padding: 16px 22px 14px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font: 600 20px/1.2 system-ui, sans-serif;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.25s, transform 0.25s;
+  pointer-events: none;
+}
+#auntie-osd.auntie-osd-show {
+  opacity: 1;
+  transform: none;
+}
+html:not(.auntie-watch) #auntie-osd {
+  display: none;
+}
+.auntie-osd-row {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+.auntie-osd-msg {
+  flex: 1;
+  color: #ff4c98;
+}
+.auntie-osd-time {
+  font-variant-numeric: tabular-nums;
+}
+.auntie-osd-bar {
+  height: 6px;
+  margin-top: 12px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+.auntie-osd-fill {
+  height: 100%;
+  width: 0;
+  background: #ff4c98;
+}
+.auntie-osd-help {
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+/* Carousels are driven by the D-pad, so hide their arrow buttons. */
+.arrows__chevron,
+[class*="ArrowButton"] {
+  display: none !important;
+}
+
+/* Newer BBC pages: their top bars, found by header.js. */
+[data-auntie-hidden] {
+  display: none !important;
+}
+
+/* Dark background, no scrollbars, and the page never scrolls sideways. */
+html, body { background: #000 !important; overflow-x: hidden !important; }
+::-webkit-scrollbar { display: none; }
+
+/* ---- "Who's watching?" profile picker, shown when Auntie starts. ---- */
+html.auntie-who-open,
+html.auntie-who-open body {
+  overflow: hidden !important;
+}
+#auntie-who {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+  background: radial-gradient(ellipse at top, #2a1430 0%, #0b0b10 70%);
+  color: #fff;
+  font-family: system-ui, sans-serif;
+}
+#auntie-who h1 {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 800;
+}
+#auntie-who .auntie-who-row {
+  display: flex;
+  gap: 56px;
+}
+#auntie-who .auntie-who-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  transition: transform 0.15s ease-out;
+}
+#auntie-who .auntie-who-person:focus {
+  transform: scale(1.08);
+}
+#auntie-who .auntie-who-avatar {
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: #0070f0;
+  font-size: 68px;
+  font-weight: 800;
+}
+#auntie-who .auntie-who-child .auntie-who-avatar {
+  background: #e9478b;
+}
+#auntie-who .auntie-who-name {
+  font-size: 26px;
+  font-weight: 700;
+}
+#auntie-who .auntie-who-kind,
+#auntie-who .auntie-who-loading {
+  font-size: 16px;
+  opacity: 0.7;
+}
