@@ -88,7 +88,8 @@ const FOCUS = `(() => {
   const a = document.activeElement, r = a.getBoundingClientRect();
   return { tag: a.tagName, text: (a.innerText || a.value || a.getAttribute('aria-label') || '').trim().slice(0, 40), label: a.getAttribute('aria-label') || '',
     href: a.getAttribute('href') || '', inHeader: !!a.closest('#auntie-header'), inPanel: !!a.closest('.auntie-panel'),
-    userButton: a.classList.contains('auntie-user-button'), inHero: !!a.closest('.hero-promo'), onScreen: r.width > 0 && r.left >= -2 && r.right <= innerWidth + 2 && r.top >= -2 && r.bottom <= innerHeight + 2 };
+    userButton: a.classList.contains('auntie-user-button'), inHero: !!a.closest('.hero-promo'), onStrip: a.matches('.content-rotator__entity'),
+    banner: (document.querySelector('.hero-promo__card--active a[href]') || {}).pathname || '', onScreen: r.width > 0 && r.left >= -2 && r.right <= innerWidth + 2 && r.top >= -2 && r.bottom <= innerHeight + 2 };
 })()`;
 const focus = () => evaluate(FOCUS);
 const path = () => evaluate('location.pathname');
@@ -190,13 +191,14 @@ async function checkPageLooksRight(what) {
 
 /** From the header, press Down until a programme tile has focus, then Right twice along its row. */
 async function pickFromRows(what) {
-  let picked, heroChecked = false;
+  let picked, heroChecked = false, stripChecked = false;
   await step(`move down to the first row of ${what}`, async () => {
     for (let i = 0; i < 8; i++) {
       await key('DPAD_DOWN', 1, 700);
       const f = await focus();
       if (PROGRAMME.test(f.href) && !f.inHero) { if (!f.onScreen) { throw new Error('focused tile is off screen'); } return f.text; }
-      if (f.inHero && !heroChecked) { heroChecked = true; await checkHero(f); }
+      if (f.onStrip && !stripChecked) { stripChecked = true; await checkHeroStrip(f); continue; }
+      if (f.inHero && !f.onStrip && !heroChecked) { heroChecked = true; await checkHero(f); }
       if (f.tag === 'BODY') { throw new Error('focus was lost'); }
     }
     throw new Error('Down never reached a programme; focus is ' + JSON.stringify(await focus()));
@@ -223,6 +225,20 @@ async function checkHero(start) {
     await key('DPAD_LEFT', 1, 1000);
     const back = await focus();
     if (back.href !== start.href) { throw new Error('Left did not return to the first banner programme: ' + JSON.stringify(back)); }
+  });
+}
+
+/** The strip of small tiles under the banner: Right moves along it and shows that programme in the banner. */
+async function checkHeroStrip(start) {
+  await step('the banner strip is selectable, and moving along it changes the banner', async () => {
+    const [, item, count] = start.label.match(/item (\d+) of (\d+)/i) || [];
+    const [there, back] = item && item === count ? ['DPAD_LEFT', 'DPAD_RIGHT'] : ['DPAD_RIGHT', 'DPAD_LEFT'];
+    await key(there, 1, 1000);
+    const next = await focus();
+    if (!next.onStrip || next.text === start.text) { throw new Error(`${there} on the strip gave ` + JSON.stringify(next)); }
+    if (!next.banner || next.banner === start.banner) { throw new Error('the banner did not change'); }
+    await key(back, 1, 1000);
+    return next.text.replace(/^You are on item \d+ of \d+\s*/i, '').slice(0, 25);
   });
 }
 

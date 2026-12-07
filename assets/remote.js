@@ -14,7 +14,7 @@
   }
 
   // Carousel arrow buttons are skipped: the D-pad slides the rows itself.
-  var SKIP = '.arrows__chevron, [aria-label^="Scroll carousel"], [class*="ArrowButton"], .content-rotator__entity, .banner__dismiss, [data-auntie-hidden] *';
+  var SKIP = '.arrows__chevron, [aria-label^="Scroll carousel"], [class*="ArrowButton"], .banner__dismiss, [data-auntie-hidden] *';
 
   function candidates() {
     var openPanel = document.getElementById('auntie-who') ||
@@ -70,11 +70,22 @@
 
   function pageKey() { return 'auntie-focus:' + location.pathname + location.search; }
 
-  // Remember the focused link when leaving a page, so Back can return to it.
+  // Remember the focused link (or banner-strip tile) when leaving a page, so Back can return to it.
+  function stripLabel(entity) {
+    return (entity.getAttribute('aria-label') || entity.textContent).replace(/^\s*You are on item \d+ of \d+\s*/i, '').trim();
+  }
+
   window.addEventListener('pagehide', function () {
-    var a = document.activeElement && document.activeElement.closest && document.activeElement.closest('a[href]');
-    if (!a || a.closest('#auntie-header')) { return; }
-    try { sessionStorage.setItem(pageKey(), JSON.stringify({ href: a.getAttribute('href'), y: window.scrollY })); } catch (e) { /* full */ }
+    var active = document.activeElement;
+    var saved = null;
+    if (active && active.matches && active.matches('.content-rotator__entity')) {
+      saved = { strip: stripLabel(active), y: window.scrollY };
+    } else {
+      var a = active && active.closest && active.closest('a[href]');
+      if (!a || a.closest('#auntie-header')) { return; }
+      saved = { href: a.getAttribute('href'), y: window.scrollY };
+    }
+    try { sessionStorage.setItem(pageKey(), JSON.stringify(saved)); } catch (e) { /* full */ }
   });
 
   function usable(el) { return el && el.getClientRects().length > 0 && !el.closest('#auntie-header'); }
@@ -94,6 +105,11 @@
     var saved;
     try { saved = JSON.parse(sessionStorage.getItem(pageKey())); } catch (e) { saved = null; }
     if (!saved) { return null; }
+    if (saved.strip) {
+      return Array.prototype.find.call(document.querySelectorAll('.content-rotator__entity'), function (entity) {
+        return stripLabel(entity) === saved.strip && usable(entity);
+      }) || null;
+    }
     var matches = Array.prototype.filter.call(document.querySelectorAll('a[href]'), function (a) {
       return a.getAttribute('href') === saved.href && usable(a);
     });
@@ -208,14 +224,21 @@
       focus(first);
       return true;
     }
+    if ((direction === 'left' || direction === 'right') && current.matches('.content-rotator__entity')) {
+      return moveAlongHeroStrip(current, direction === 'right' ? 1 : -1);
+    }
     if ((direction === 'left' || direction === 'right') && !current.closest('#auntie-header')) {
       var handled = moveInCarousel(current, direction);
       if (handled) { return true; }
     }
+    var header = current.closest('#auntie-header');
+    if (header && direction === 'down') {
+      var heroButton = document.querySelector('.hero-promo__card--active a.hero-promo__cta-button');
+      if (heroButton && items.indexOf(heroButton) !== -1) { focus(heroButton); return true; }
+    }
     var from = current.getBoundingClientRect();
     var a = centre(from);
     var best = null, bestScore = Infinity;
-    var header = current.closest('#auntie-header');
     var sideways = direction === 'left' || direction === 'right';
     items.forEach(function (el) {
       if (el === current || current.contains(el) || el.contains(current)) { return; }
@@ -230,7 +253,7 @@
       var score = primary + secondary * 2.5;
       if (score < bestScore) { bestScore = score; best = el; }
     });
-    var hero = current.closest('.hero-promo');
+    var hero = current.closest('.hero-promo__card') && current.closest('.hero-promo');
     if (hero && (direction === 'left' || direction === 'right') &&
         (!best || !current.closest('.hero-promo__card').contains(best))) {
       return rotateHero(hero, direction === 'right' ? 1 : -1);
@@ -267,6 +290,39 @@
       if (button) { focus(button); }
     }, 350);
     return true;
+  }
+
+  // The strip of small tiles under the banner: each one shows its programme in the banner when
+  // focused, and OK opens that programme.
+  function heroStrip(entity) {
+    var hero = entity.closest('.hero-promo') || entity.parentElement.parentElement;
+    return Array.prototype.slice.call(hero.querySelectorAll('.content-rotator__entity'));
+  }
+
+  function moveAlongHeroStrip(current, step) {
+    var strip = heroStrip(current);
+    var next = strip[strip.indexOf(current) + step];
+    if (next) { focus(next); }
+    return true;   // at either end: stay put
+  }
+
+  function showInBanner(entity) {
+    if (!entity.classList.contains('content-rotator__entity--active')) { entity.click(); }
+    if (document.activeElement !== entity) { entity.focus({ preventScroll: true }); }
+  }
+
+  document.addEventListener('focusin', function (e) {
+    if (e.target.matches && e.target.matches('.content-rotator__entity')) { showInBanner(e.target); }
+  }, true);
+
+  function openFromHeroStrip(entity) {
+    showInBanner(entity);
+    setTimeout(function () {
+      var hero = entity.closest('.hero-promo') || document;
+      var card = hero.querySelector('.hero-promo__card--active');
+      var link = card && (card.querySelector('a.hero-promo__cta-button[href]') || card.querySelector('a[href]'));
+      if (link) { link.click(); }
+    }, 150);
   }
 
   function moveInCarousel(current, direction) {
@@ -346,6 +402,12 @@
       return;
     }
     if ((e.key === 'Enter' || e.keyCode === 23) && active && active !== document.body && !typing(active)) {
+      if (active.matches('.content-rotator__entity')) {
+        e.preventDefault();
+        e.stopPropagation();
+        openFromHeroStrip(active);
+        return;
+      }
       if (active.tagName !== 'A' && active.tagName !== 'BUTTON') {
         e.preventDefault();
         active.click();
