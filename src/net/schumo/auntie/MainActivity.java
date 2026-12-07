@@ -1,13 +1,11 @@
 package net.schumo.auntie;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
-import android.speech.RecognizerIntent;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -25,7 +23,6 @@ import android.widget.FrameLayout;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 
 /**
  * Full-screen web view for the real BBC iPlayer website, with a personal stylesheet
@@ -47,6 +44,7 @@ public class MainActivity extends Activity {
     /** Auntie always opens iPlayer; the BBC profile chosen decides what it shows. */
     private static final String START_URL = "https://www.bbc.co.uk/iplayer";
     /** Opening the start page with this asks "Who's watching?" (handled by header.js). */
+    private static final String SEARCH_URL = START_URL + "/search";
     private static final String WHO_IS_WATCHING = START_URL + "#auntie-who";
     /** Coming back after this long away asks "Who's watching?" again. */
     private static final long ASK_AGAIN_AFTER_MS = 30 * 60 * 1000;
@@ -143,7 +141,6 @@ public class MainActivity extends Activity {
             }
         });
 
-        webView.addJavascriptInterface(new VoiceBridge(), "AuntieVoice");
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
         } else {
@@ -193,7 +190,7 @@ public class MainActivity extends Activity {
         }
         if (code == KeyEvent.KEYCODE_SEARCH || code == KeyEvent.KEYCODE_VOICE_ASSIST) {
             if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-                startVoiceSearch();
+                openSearch();
             }
             return true;
         }
@@ -244,47 +241,16 @@ public class MainActivity extends Activity {
         return super.dispatchKeyEvent(event);
     }
 
-    // ---- Voice search: the remote's search/mic button (or Auntie's Voice tab) asks Google's speech
-    // input for a phrase and opens iPlayer's search results for it. ----
-
-    private static final int VOICE_REQUEST = 41;
-
+    /** The remote's search (or mic) button opens iPlayer's search page. */
     @Override
     public boolean onSearchRequested() {
-        startVoiceSearch();
+        openSearch();
         return true;
     }
 
-    private void startVoiceSearch() {
-        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-GB")
-                .putExtra(RecognizerIntent.EXTRA_PROMPT, "Search BBC iPlayer");
-        try {
-            startActivityForResult(intent, VOICE_REQUEST);
-        } catch (ActivityNotFoundException e) {
-            webView.loadUrl("https://www.bbc.co.uk/iplayer/search");
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != VOICE_REQUEST || resultCode != RESULT_OK || data == null) {
-            return;
-        }
-        List<String> heard = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-        if (heard != null && !heard.isEmpty() && !heard.get(0).trim().isEmpty()) {
-            webView.loadUrl("https://www.bbc.co.uk/iplayer/search?q=" + Uri.encode(heard.get(0).trim()));
-        }
-    }
-
-    /** Lets Auntie's header start voice search. */
-    private final class VoiceBridge {
-        @JavascriptInterface
-        public void start() {
-            runOnUiThread(MainActivity.this::startVoiceSearch);
-        }
+    private void openSearch() {
+        leaveFullscreen();
+        webView.loadUrl(SEARCH_URL);
     }
 
     /** Remote media buttons, which work on any page. */

@@ -38,9 +38,8 @@ Auntie opens the real BBC iPlayer website (`www.bbc.co.uk/iplayer`) full screen 
   - the remote's media, subtitle and channel buttons work
 - **Who's watching?** Auntie asks at start-up, and again after 30 minutes away. Users are the BBC account's own profiles: the account holder plus any child profiles. Each keeps the BBC's own Continue Watching, watchlist and recommendations.
 - **Auntie's header:**
-  - for the account holder: Home, Channels, Categories, TV Guide, Watchlist, Search, 🎤 Voice, and the profile switcher
+  - for the account holder: Home, Channels, Categories, TV Guide, Watchlist, Search, and the profile switcher
   - for child profiles: a simplified header, while the BBC itself shows them a children's iPlayer
-- **Voice search:** the 🎤 Voice tab (or the remote's search button) uses the TV's Google voice input.
 - **No cookie banner:** Auntie answers the BBC's cookie question for you with **Reject additional cookies**, so only the cookies the BBC says are strictly necessary are used.
 - **Starts where you left off:** the home page opens with your next Continue Watching episode focused, and programme pages open with Play focused.
 
@@ -120,7 +119,7 @@ Child profiles are created and managed on the BBC website, under your BBC accoun
 | ◀ ▲ ▶ ▼ | Move the pink focus ring. ◀ ▶ slide along a row; on the big banner at the top of the home page they show the previous or next programme. |
 | OK | Open what's focused, or press the button that's focused. On a programme page, Play is focused when the page opens. |
 | Back | Close an open menu or message banner. Otherwise go back a page, and focus returns to the tile you came from. On the first page, Back leaves Auntie. |
-| Search / 🎤 | Voice search, if your remote's search button reaches apps; otherwise use the **🎤 Voice** tab in the header. |
+| Search / 🎤 | Open iPlayer's Search page (if your remote's search button reaches apps; some TVs keep it for Google Assistant). |
 
 ### Watching
 
@@ -171,7 +170,6 @@ Android also refuses to install an update signed with a different key over an in
 | **Programme spins and never plays** | Usually an out-of-date WebView too (see above). Also check you're signed in, and that the programme plays on bbc.co.uk in a computer browser. |
 | **Video plays but looks soft** | Expected: the BBC serves 720p to Android WebView. |
 | **`adb connect` fails or says "unauthorized"** | Make sure debugging is on and the computer and TV are on the same network. Run `adb kill-server`, connect again, and accept the prompt on the TV. On Android 11 or later, pair again; the ports change. |
-| **The remote's search or mic button opens Google Assistant** | Some TVs keep that button for the Assistant. Use the **🎤 Voice** tab in Auntie's header instead. |
 | **Something on a BBC page can't be reached with the remote** | The BBC changes its website from time to time. Please [open an issue](https://github.com/mike-schu/auntie/issues) saying which page, what you pressed and what happened. A photo of the screen helps. |
 
 ## Building from source
@@ -226,7 +224,7 @@ There's no Gradle project; `build.sh` drives the Android command-line tools dire
 
 | Part | What it does |
 | --- | --- |
-| `src/net/schumo/auntie/MainActivity.java` | One full-screen WebView showing BBC iPlayer. It handles remote buttons (Back, media, subtitles, channel, search), voice input, full screen, and the "Who's watching?" timing. It allows protected (DRM) playback only for BBC sites. |
+| `src/net/schumo/auntie/MainActivity.java` | One full-screen WebView showing BBC iPlayer. It handles remote buttons (Back, media, subtitles, channel, search), full screen, and the "Who's watching?" timing. It allows protected (DRM) playback only for BBC sites. |
 | `assets/remote.js` | D-pad navigation, sliding rows, the focus ring, watch mode and its on-screen bar, where focus starts on each page, and answering the BBC cookie banner by pressing its own **Reject additional cookies** button. |
 | `assets/header.js` | Auntie's header and menus, the BBC profile switcher, and the "Who's watching?" picker. |
 | `assets/drm.js` | If the site asks for a Widevine security level the WebView can't offer, asks again at the level it does support (software). The BBC's licence server still decides what to serve. |

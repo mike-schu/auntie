@@ -161,16 +161,12 @@
     var links = me && me.child
       ? [['Home', '/iplayer'], ['CBBC live', '/iplayer/live/cbbc'], ['CBeebies live', '/iplayer/live/cbeebies']]
       : [['Home', '/iplayer'], ['Channels', null, 'auntie-channels'], ['Categories', null, 'auntie-categories'],
-        ['TV Guide', '/iplayer/guide'], ['Watchlist', '/iplayer/watchlist'], ['Search', '/iplayer/search']]
-        .concat(window.AuntieVoice ? [['🎤 Voice', null, null, function () { AuntieVoice.start(); }]] : []);
+        ['TV Guide', '/iplayer/guide'], ['Watchlist', '/iplayer/watchlist'], ['Search', '/iplayer/search']];
     links.forEach(function (l) {
       var node;
       if (l[1]) {
         node = el('a', { href: l[1], 'class': 'auntie-tab' }, l[0]);
         if (location.pathname === l[1] || (l[1] !== '/iplayer' && location.pathname.indexOf(l[1]) === 0)) { node.classList.add('auntie-here'); }
-      } else if (l[3]) {
-        node = el('button', { type: 'button', 'class': 'auntie-tab' }, l[0]);
-        node.addEventListener('click', l[3]);
       } else {
         node = el('button', { type: 'button', 'class': 'auntie-tab', 'data-panel': l[2] }, l[0] + ' ▾');
         node.addEventListener('click', function () { togglePanel(node); });
